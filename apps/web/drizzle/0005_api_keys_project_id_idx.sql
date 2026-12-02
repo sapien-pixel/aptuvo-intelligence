@@ -1,0 +1,1 @@
+CREATE INDEX "api_keys_project_id_idx" ON "api_keys" USING btree ("project_id");

@@ -1,0 +1,15 @@
+node_modules/
+.next/
+dist/
+.turbo/
+.env
+.env.local
+.superpowers/
+coverage/
+*.tsbuildinfo
+.DS_Store
+
+# Agent skills (installed locally, never committed)
+.agents/
+.claude/skills/
+skills-lock.json

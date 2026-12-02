@@ -1,0 +1,51 @@
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8
+    ports:
+      - "8123:8123"
+    environment:
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: ""
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    configs:
+      - source: clickhouse-no-metric-log
+        target: /etc/clickhouse-server/config.d/no-metric-log.xml
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+
+  postgres:
+    image: postgres:17
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: tributary
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+volumes:
+  clickhouse-data:
+  postgres-data:
+
+configs:
+  # Local dev only. trace_log, processors_profile_log and text_log are also removed: they grew
+  # to ~1 GB locally and filled the disk. query_log stays (a test needs it). On an existing
+  # volume, run once for each: docker compose exec clickhouse clickhouse-client -q "TRUNCATE TABLE system.<name>"
+  # system.metric_log has ~1,400 columns; on a laptop VM its near-constant
+  # background merges peak at ~3 GiB, which with the server's baseline exhausts its memory
+  # limit and fails ordinary queries ("(total) memory limit exceeded"). A volume created
+  # before this keeps the old table merging; drop it once:
+  #   docker compose exec clickhouse clickhouse-client -q "DROP TABLE system.metric_log"
+  clickhouse-no-metric-log:
+    content: |
+      <clickhouse>
+          <metric_log remove="1"/>
+          <trace_log remove="1"/>
+          <processors_profile_log remove="1"/>
+          <text_log remove="1"/>
+      </clickhouse>

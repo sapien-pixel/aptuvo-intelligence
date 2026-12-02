@@ -1,0 +1,92 @@
+name: traffic-sim
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+    inputs:
+      sessions:
+        description: Number of simulated sessions
+        required: false
+        default: "30"
+      backfill_weeks:
+        description: Backfill - spread the sessions over this many past weeks (empty = a normal daily run). Check the cost estimate first.
+        required: false
+        default: ""
+      concurrency:
+        description: Sessions run at once (1-8)
+        required: false
+        default: "1"
+      max_tokens:
+        description: Token cap for the whole run (input + output)
+        required: false
+        default: "400000"
+
+concurrency:
+  group: traffic-sim
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    # Backfills run for hours (the CLI stops taking sessions at 330 min); daily runs take minutes.
+    timeout-minutes: ${{ inputs.backfill_weeks && 360 || 20 }}
+    env:
+      SESSIONS: ${{ inputs.sessions || '30' }}
+      BACKFILL_WEEKS: ${{ inputs.backfill_weeks || '' }}
+      CONCURRENCY: ${{ inputs.concurrency || '1' }}
+      MAX_TOKENS: ${{ inputs.max_tokens || '400000' }}
+    steps:
+      - name: Check secrets
+        id: gate
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SIM_TRIBUTARY_KEY: ${{ secrets.SIM_TRIBUTARY_KEY }}
+          TRIBUTARY_ENDPOINT: ${{ secrets.TRIBUTARY_ENDPOINT }}
+        run: |
+          missing=""
+          for v in ANTHROPIC_API_KEY SIM_TRIBUTARY_KEY TRIBUTARY_ENDPOINT; do
+            if [ -z "${!v}" ]; then missing="$missing $v"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::notice::Skipping traffic simulation; missing secrets:$missing"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.run == 'true'
+        with:
+          node-version: 24
+
+      - name: Enable corepack
+        if: steps.gate.outputs.run == 'true'
+        run: corepack enable
+
+      - name: Install dependencies
+        if: steps.gate.outputs.run == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Build traffic-sim
+        if: steps.gate.outputs.run == 'true'
+        run: pnpm turbo run build --filter=traffic-sim...
+
+      - name: Run traffic simulation
+        if: steps.gate.outputs.run == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SIM_TRIBUTARY_KEY: ${{ secrets.SIM_TRIBUTARY_KEY }}
+          TRIBUTARY_ENDPOINT: ${{ secrets.TRIBUTARY_ENDPOINT }}
+        # Triggering a backfill by hand is the go-ahead, so it passes --yes to the CLI's cost gate. A backfill
+        # stops taking sessions at 330 min, so it flushes and prints its summary before the 360 min job limit.
+        run: |
+          args=(--sessions "$SESSIONS" --max-tokens "$MAX_TOKENS" --concurrency "$CONCURRENCY")
+          if [ -n "$BACKFILL_WEEKS" ]; then args+=(--backfill-weeks "$BACKFILL_WEEKS" --yes --deadline-minutes 330); fi
+          pnpm --filter traffic-sim start "${args[@]}"

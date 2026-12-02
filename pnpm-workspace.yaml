@@ -1,0 +1,14 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+  - "examples/*"
+  - "tests/*"
+  - "tools/*"
+minimumReleaseAgeExclude:
+  - "@vitest/mocker@5.1.2"
+  - "@vitest/spy@5.1.2"
+  - vitest@5.1.2
+  - resend@6.40.0
+allowBuilds:
+  esbuild: true
+  "@clickhouse/client": false

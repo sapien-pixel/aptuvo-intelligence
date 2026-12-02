@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Light (default token set); .dark overrides. Our token names are the source of truth. */
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --panel: #fbfbfc;
+  --panel-hover: #f3f3f5;
+  --border: #ececef;
+  --text: #1b1c1f;
+  --text-muted: #6b6c74;
+  --text-faint: #a4a5ac;
+  --accent: #5e6ad2;
+  --good: #1a7f45;
+  --bad: #c2412d;
+  --warn: #a56200;
+  /* Categorical series: indigo, pink, cyan, clay, violet. Never green/red/amber (those mean status).
+     Validated with the dataviz validator (adjacent CVD dE >= 8, normal >= 15) on panel and bg. */
+  --chart-1: #5e6ad2;
+  --chart-2: #d6458b;
+  --chart-3: #0e8fb0;
+  --chart-4: #c0701a;
+  --chart-5: #a35fd6;
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #0c0d0f;
+  --panel: #121316;
+  --panel-hover: #181a1d;
+  --border: #222327;
+  --text: #e6e6ea;
+  --text-muted: #8a8b93;
+  --text-faint: #5a5b63;
+  --accent: #7c84e8;
+  --good: #4cc38a;
+  --bad: #f2785c;
+  --warn: #e5a83b;
+  --chart-1: #7c84e8;
+  --chart-2: #e8669f;
+  --chart-3: #1aa3c4;
+  --chart-4: #d08a3e;
+  --chart-5: #b57ae6;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-panel-hover: var(--panel-hover);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-text-faint: var(--text-faint);
+  --color-accent: var(--accent);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --color-warn: var(--warn);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* shadcn semantic names, mapped onto our tokens */
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-card: var(--panel);
+  --color-card-foreground: var(--text);
+  --color-popover: var(--panel);
+  --color-popover-foreground: var(--text);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--bg);
+  --color-secondary: var(--panel-hover);
+  --color-secondary-foreground: var(--text);
+  --color-muted: var(--panel-hover);
+  --color-muted-foreground: var(--text-muted);
+  --color-accent-foreground: var(--text);
+  --color-destructive: var(--bad);
+  --color-input: var(--border);
+  --color-ring: var(--accent);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --radius-panel: 8px;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
